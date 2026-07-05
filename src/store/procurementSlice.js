@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit';
+﻿import { createSlice } from '@reduxjs/toolkit';
 import requests from '../mocks/requests.json';
 
 const initialState = {
@@ -45,6 +45,29 @@ const procurementSlice = createSlice({
         request.comments.unshift(action.payload.comment);
       }
     },
+    recordRequestDecision(state, action) {
+      const request = state.items.find((item) => item.id === action.payload.requestId);
+      if (!request) {
+        return;
+      }
+
+      const decisionDate = action.payload.date || new Date().toISOString();
+      const decision = {
+        step: action.payload.step || 'Manager Review',
+        approver: action.payload.approver || 'Current User',
+        status: action.payload.status,
+        date: decisionDate,
+        note: action.payload.note || '',
+      };
+
+      request.status = action.payload.status;
+      request.approvalHistory.unshift(decision);
+      request.auditLog.unshift({
+        event: action.payload.status,
+        actor: action.payload.approver || 'Current User',
+        date: decisionDate,
+      });
+    },
     setProcurementLoading(state, action) {
       state.loading = action.payload;
     },
@@ -65,6 +88,7 @@ export const {
   setSelectedRequest,
   addProcurementRequest,
   addRequestComment,
+  recordRequestDecision,
   setProcurementLoading,
   setProcurementError,
   clearProcurementError,

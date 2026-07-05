@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Box, Button, Chip, Grid, Stack, Typography } from '@mui/material';
 import {
   Area,
@@ -70,6 +70,7 @@ export default function DashboardPage() {
   const [sortBy, setSortBy] = useState('timestamp');
   const [sortDirection, setSortDirection] = useState('desc');
   const rowsPerPage = 4;
+  const searchInputRef = useRef(null);
 
   const goToNewRequest = () => {
     navigate('/procurement', { state: { openCreate: true } });
@@ -253,7 +254,7 @@ export default function DashboardPage() {
           <ChartCard title="Recent Activities" subtitle="Operational events across the platform">
             <Stack spacing={2}>
               <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
-                <SearchBar value={filters.search} onChange={handleSearchChange} placeholder="Search activities" />
+                <SearchBar inputRef={searchInputRef} value={filters.search} onChange={handleSearchChange} placeholder="Search activities" ariaLabel="Search dashboard activities" />
               </Stack>
               <FilterPanel filters={filters} onFilterChange={handleFilterChange} statusOptions={statuses} departmentOptions={departments} />
               <DataTable columns={activityColumns} rows={paginatedActivities} sortBy={sortBy} sortDirection={sortDirection} onSort={handleSort} />

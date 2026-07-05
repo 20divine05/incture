@@ -270,8 +270,8 @@ export default function EnterpriseLayout() {
             <BreadcrumbTrail />
           </Stack>
           <Stack direction="row" spacing={1} alignItems="center">
-            <Tooltip title="Search is available inside the dashboard page">
-              <IconButton aria-label="Search">
+            <Tooltip title="Search dashboard activities">
+              <IconButton aria-label="Search dashboard" onClick={() => navigate('/dashboard', { state: { focusActivitySearch: true } })}>
                 <FiSearch />
               </IconButton>
             </Tooltip>
@@ -354,4 +354,5 @@ export default function EnterpriseLayout() {
     </Box>
   );
 }
+
 

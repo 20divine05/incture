@@ -1,21 +1,26 @@
-import { useEffect, useMemo, useState } from 'react';
+ï»¿import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
-import { Button, Chip, Grid, Stack, TextField, Typography } from '@mui/material';
+import { Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import ChartCard from '../../../components/common/ChartCard';
 import EmptyState from '../../../components/common/EmptyState';
 import KpiCard from '../../../components/common/KpiCard';
 import PageHeader from '../../../components/common/PageHeader';
 import StatusChip from '../../../components/common/StatusChip';
-import { addRequestComment, setSelectedRequest } from '../../../store/procurementSlice';
+import { addRequestComment, recordRequestDecision, setSelectedRequest } from '../../../store/procurementSlice';
 import { formatCurrency, formatDateTime } from '../../../utils/enterpriseFormatters';
+import { useAuth } from '../../../hooks/useAuth';
 
 export default function ProcurementDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { user } = useAuth();
   const request = useSelector((state) => state.procurement.items.find((item) => item.id === id));
   const [comment, setComment] = useState('');
+  const [actionOpen, setActionOpen] = useState(false);
+  const [decision, setDecision] = useState('Approved');
+  const [decisionNote, setDecisionNote] = useState('');
 
   useEffect(() => {
     if (request) {
@@ -43,21 +48,40 @@ export default function ProcurementDetailsPage() {
     dispatch(
       addRequestComment({
         requestId: request.id,
-        comment: { author: 'Current User', message: comment.trim(), date: new Date().toISOString() },
+        comment: { author: user?.name || 'Current User', message: comment.trim(), date: new Date().toISOString() },
       }),
     );
     setComment('');
   };
 
+  const submitDecision = () => {
+    dispatch(
+      recordRequestDecision({
+        requestId: request.id,
+        status: decision,
+        approver: user?.name || 'Current User',
+        note: decisionNote.trim() || `Request ${decision.toLowerCase()} by manager review.`,
+        step: 'Manager Review',
+      }),
+    );
+    setActionOpen(false);
+    setDecision('Approved');
+    setDecisionNote('');
+  };
+
+  const actionDisabled = request.status !== 'Pending';
+
   return (
     <Stack spacing={3}>
       <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" spacing={2} alignItems={{ xs: 'flex-start', md: 'center' }}>
-        <PageHeader title={request.title} subtitle={`${request.id} · ${request.department} · ${request.requester}`} />
+        <PageHeader title={request.title} subtitle={`${request.id} Â· ${request.department} Â· ${request.requester}`} />
         <Stack direction="row" spacing={1}>
           <Button component={RouterLink} to="/procurement" variant="outlined">
             Back to List
           </Button>
-          <Button variant="contained">Take Action</Button>
+          <Button variant="contained" onClick={() => setActionOpen(true)} disabled={actionDisabled}>
+            Take Action
+          </Button>
         </Stack>
       </Stack>
 
@@ -136,13 +160,7 @@ export default function ProcurementDetailsPage() {
         <Grid item xs={12} lg={4}>
           <ChartCard title="Comments" subtitle="Collaborative discussion">
             <Stack spacing={1.5}>
-              <TextField
-                value={comment}
-                onChange={(event) => setComment(event.target.value)}
-                label="Add a comment"
-                multiline
-                minRows={3}
-              />
+              <TextField value={comment} onChange={(event) => setComment(event.target.value)} label="Add a comment" multiline minRows={3} />
               <Button variant="contained" onClick={submitComment}>Post Comment</Button>
               {request.comments.map((entry, index) => (
                 <Stack key={`${entry.author}-${index}`} spacing={0.5} sx={{ p: 2, borderRadius: 3, bgcolor: 'action.hover' }}>
@@ -168,6 +186,30 @@ export default function ProcurementDetailsPage() {
           </ChartCard>
         </Grid>
       </Grid>
+
+      <Dialog open={actionOpen} onClose={() => setActionOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Review request</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <TextField select label="Decision" value={decision} onChange={(event) => setDecision(event.target.value)}>
+              <MenuItem value="Approved">Approve</MenuItem>
+              <MenuItem value="Rejected">Reject</MenuItem>
+            </TextField>
+            <TextField
+              label="Approval note"
+              multiline
+              minRows={3}
+              value={decisionNote}
+              onChange={(event) => setDecisionNote(event.target.value)}
+              placeholder="Add a short note for the requester"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setActionOpen(false)}>Cancel</Button>
+          <Button variant="contained" onClick={submitDecision}>Confirm</Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

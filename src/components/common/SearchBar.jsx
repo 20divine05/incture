@@ -1,12 +1,13 @@
-import React from 'react';
+﻿import React from 'react';
 import { Box, TextField } from '@mui/material';
 import { FiSearch } from 'react-icons/fi';
 
-function SearchBar({ value, onChange, placeholder = 'Search', ariaLabel }) {
+function SearchBar({ value, onChange, placeholder = 'Search', ariaLabel, inputRef }) {
   return (
     <TextField
       value={value}
       onChange={onChange}
+      inputRef={inputRef}
       size="small"
       placeholder={placeholder}
       inputProps={{ 'aria-label': ariaLabel || placeholder }}
